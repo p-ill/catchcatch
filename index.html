@@ -50,7 +50,7 @@ header{position:relative;padding-right:96px}
 .log .say{padding-left:12px;border-left:3px solid var(--line)}
 .log .get{font-size:14px}
 .log hr{width:100%;border:0;border-top:1px solid var(--line);margin:6px 0}
-.log .big{font:20px/1.3 Jua,sans-serif;margin-top:4px}
+.log .big{font:17px/1.4 Jua,sans-serif;margin-top:4px;word-break:keep-all}
 @keyframes up{from{opacity:0;transform:translateY(8px)}}
 @media(prefers-reduced-motion:reduce){.log p{animation:none}#me{transition:none}}
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px;animation:up .35s ease-out}
@@ -266,6 +266,7 @@ const linkOf=code=>location.href.split('#')[0]+'#'+code;
 function shareBox(label,url,code,next){
   const d=box(`<div class="form"><span class="small">${label}</span><div class="row"><input id="sl" readonly><button class="btn" id="cp" style="flex:none">복사</button></div><span class="small">링크가 안 열리면 코드로: <b id="cd" style="overflow-wrap:anywhere"></b></span><button class="btn main" id="again">${next}</button></div>`);
   $('sl').value=url;$('cd').textContent=code;
+  if(!/^https?:/.test(url)){url=code;$('sl').value=code;$('cd').parentNode.textContent='미리보기 화면에서는 링크 대신 코드를 복사해요. 받은 사람은 첫 화면의 "찾으러 가는 쪽이라면"에 붙여넣으면 돼요.'}
   $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('cp').textContent='복사됨'}catch(e){$('sl').select();$('cp').textContent='직접 복사'}};
   $('again').onclick=()=>{location.hash='';start()};
 }
@@ -302,7 +303,7 @@ function start(){
   line('딱 네 시간만 나갔다 오자. 얼른!','say');
   nameForm('A','산책 나가기',v=>{S.name=v;line(`${esc(v)}, 슬리퍼를 신고 나왔다.`,'walk');choices()},
    `<details class="join"><summary>찾으러 가는 쪽이라면</summary><div class="row" style="margin-top:8px"><input id="code" placeholder="받은 코드 붙여넣기"><button class="btn" id="go" style="flex:none">입장</button></div></details>`);
-  $('go').onclick=()=>{try{const p=parseCode($('code').value);if(p&&p.t==='f'&&p.o.r)startB(p.o);else throw 0}catch(e){$('code').value='';$('code').placeholder='코드를 다시 확인해주세요'}};
+  $('go').onclick=()=>{try{const p=parseCode($('code').value);if(p&&p.t==='f'&&p.o.r)startB(p.o);else if(p&&p.t==='s'&&p.o.r)showR(p.o);else throw 0}catch(e){$('code').value='';$('code').placeholder='코드를 다시 확인해주세요'}};
 }
 function startB(A){
   S.A=A;reset('b');
