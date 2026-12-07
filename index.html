@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="링크로 주고받는 동네 산책 숨바꼭질 게임">
+<style>[hidden]{display:none!important}img{max-width:100%}</style>
+<title>어딜 그렇게 싸돌아 다녀</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, light and playful but quiet
+   IDEA a hand-drawn neighbourhood map pinned above a walking diary
+   PICTURE flat illustrated mini map with places, roads, river; the walker moves on it
+   COLOUR white ground, mint map paper, coral walker, sky seeker, mustard items
+   TYPE Jua display + Gowun Dodum text
+   LAYOUT single centred column: title, status, map, log with choices at its end; same on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16171b);--ink:light-dark(#26262e,#eceae4);--soft:light-dark(#72727e,#a3a1ab);--line:light-dark(#e4e6e0,#32353b);--panel:light-dark(#f5f7f2,#1f2125);--map:light-dark(#e3f1db,#1d2a20);--park:light-dark(#c9e6b8,#25402b);--road:light-dark(#ffffff,#2c3037);--water:light-dark(#bfe0f4,#1d3a4e);--coral:light-dark(#ff6f59,#ff8a77);--sky:light-dark(#3f97d8,#6bb6ec);--mustard:light-dark(#f2bd3c,#e7b43a);--plum:light-dark(#9c7bd6,#b39ae3);--leaf:light-dark(#57b07a,#6fc690)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:560px;margin:0 auto;padding-block:20px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px;min-height:100%}
+h1{font:400 clamp(26px,7vw,34px)/1.1 Jua,sans-serif;letter-spacing:-.01em;margin:0}
+.sub{color:var(--soft);font-size:14px;margin:2px 0 0}
+.by{font:12px "Gowun Dodum",sans-serif;color:var(--soft);letter-spacing:0;white-space:nowrap;vertical-align:middle}
+header{position:relative;padding-right:96px}
+.btn.home{position:absolute;top:2px;right:0;min-height:38px;padding:6px 12px;font-size:14px}
+.status{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px}
+.turns{display:flex;gap:6px}
+.turns i{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font:13px Jua,sans-serif;font-style:normal;color:var(--soft)}
+.turns i.on{background:var(--who);border-color:var(--who);color:#fff}
+.timebar{flex:1;min-width:140px;display:flex;align-items:center;gap:8px}
+.track{flex:1;height:8px;border-radius:8px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.fill{height:100%;background:var(--who);transition:width .5s}
+.tleft{white-space:nowrap;color:var(--soft)}
+.map{transition:background-color .8s;background:var(--map);border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+.map svg{display:block;width:100%;height:auto}
+.map text{font-family:Jua,sans-serif;font-size:15px;fill:var(--ink)}
+.map .lb{fill:var(--bg);opacity:.9}
+#me{transition:transform .7s ease-in-out}
+.bag{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;min-height:24px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:20px;background:var(--panel);border:1px solid var(--line);white-space:nowrap}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mustard)}
+.bag .empty{color:var(--soft)}
+.log{flex:1;background:var(--panel);border-radius:18px;border:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:8px;min-height:240px}
+.log p{margin:0;animation:up .35s ease-out}
+.log .head{font:15px Jua,sans-serif;color:var(--who);margin-top:6px}
+.log .walk{color:var(--soft);font-size:15px}
+.log .say{padding-left:12px;border-left:3px solid var(--line)}
+.log .get{font-size:14px}
+.log hr{width:100%;border:0;border-top:1px solid var(--line);margin:6px 0}
+.log .big{font:20px/1.3 Jua,sans-serif;margin-top:4px}
+@keyframes up{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.log p{animation:none}#me{transition:none}}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px;animation:up .35s ease-out}
+.choices button,.btn{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;min-height:52px;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.choices button b{font:400 16px Jua,sans-serif}
+.choices button span{font-size:13px;color:var(--soft);white-space:nowrap}
+.choices button:hover:not(:disabled),.btn:hover{border-color:var(--who)}
+.choices button:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid var(--who);outline-offset:2px}
+.choices button:disabled{opacity:.4;cursor:not-allowed}
+.choices button.seen{opacity:.18;border-style:dashed}
+.btn.main{background:var(--who);border-color:var(--who);color:#fff;font:400 17px Jua,sans-serif;justify-content:center}
+.form{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.row{display:flex;gap:8px}
+input{font:16px "Gowun Dodum",sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;flex:1;min-height:48px}
+.small{font-size:13px;color:var(--soft)}
+.btn.mini{min-height:34px;padding:4px 12px;font-size:13px;flex:none;border-radius:20px}
+.vol{display:flex;flex-wrap:wrap;gap:8px 20px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:14px}
+.vol label{display:flex;align-items:center;gap:10px;flex:1;min-width:160px;white-space:nowrap}
+.vol input{flex:1;min-height:32px;padding:0;border:0;background:none;accent-color:var(--who)}
+.join summary{font:400 17px Jua,sans-serif;color:var(--sky);cursor:pointer;padding:10px 4px;list-style-position:inside}
+.join summary:hover{text-decoration:underline}
+.note{font-size:13px;color:var(--soft);text-align:center}
+.modal{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,#16171b 45%,transparent);animation:fade .25s ease-out}
+.modal .card{background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:24px 22px 20px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px;animation:up .3s ease-out}
+.modal p{margin:0}
+.modal .shout{font:400 20px/1.3 Jua,sans-serif;color:var(--sky);margin-bottom:6px}
+.modal h2{font:400 24px/1.2 Jua,sans-serif;margin:0 0 4px;color:var(--coral)}
+.modal .a{color:var(--coral)}
+@keyframes fade{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.modal,.modal .card{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header>
+    <h1>어딜 그렇게 싸돌아 다녀!</h1>
+    <p class="sub" id="sub" hidden>네 시간, 다섯 군데. 들키지 말고 집에 먼저 들어가기.</p>
+    <button class="btn home" id="home">처음으로</button>
+  </header>
+  <div class="status">
+    <div class="turns" id="turns"></div>
+    <div class="timebar"><div class="track"><div class="fill" id="fill"></div></div><span class="tleft" id="tleft"></span></div>
+    <button class="btn mini" id="snd" aria-expanded="false" aria-controls="vol">소리</button>
+  </div>
+  <div class="vol" id="vol" hidden><label for="vfx">효과음<input type="range" id="vfx" min="0" max="100" value="70"></label><label for="vbg">음악<input type="range" id="vbg" min="0" max="100" value="60"></label></div>
+  <div class="map" id="map"></div>
+  <div class="bag" id="bag"></div>
+  <div class="log" id="log" aria-live="polite"></div>
+  <p class="note">＠avera9__e</p>
+</div>
+
+<script>
+{
+const TOTAL=240,TURNS=5;
+const PL=[
+ {n:'편의점',c:30,t:'먹을 것',x:62,y:46,k:'--sky',ev:[['컵라면 코너 앞에서 10분을 고민했다. 결국 늘 먹던 걸 골랐다.','신라면 소컵'],['1+1 행사에 넘어가 음료를 두 개 샀다. 하나는 누구 주지.','바나나우유'],['계산대 옆 뽑기를 한 번 돌렸다. 엇, 이거, ...닮았다.','작은 인형 키링']]},
+ {n:'동네 카페',c:45,t:'조용한 곳',x:168,y:40,k:'--mustard',ev:[['창가 자리가 비어 있었다. 오늘 운이 좋다.','카페 영수증'],['사장님이 서비스라며 쿠키를 하나 얹어주셨다.','쿠키 반쪽'],['옆 테이블 대화의 결말이 궁금했지만 일어나야 할 시간.','스탬프 쿠폰']]},
+ {n:'코인노래방',c:60,t:'시끄러운 곳',x:272,y:40,k:'--plum',ev:[['첫 곡부터 고음을 질렀다. 목이 조금 쉬었다.','빈 페트병'],['서비스 3곡이 들어왔다. 망설이지 않고 다 불렀다.','박하사탕 껍질'],['옆 방에서 같은 노래가 들렸다. 괜히 더 크게 불렀다.','마이크 커버']]},
+ {n:'뒷골목',c:45,t:'으슥한 곳',x:48,y:132,k:'--soft',ev:[['담배 피우는 사람이 많다... 나도?','담배꽁초'],['여긴 으슥해서 지나다닐 때마다 괜히 기분이 이상하다.',''],['아, 여기. 자주 왔었지. 여전히 음침하네.','']]},
+ {n:'오락실',c:45,t:'시끄러운 곳',x:150,y:120,k:'--plum',ev:[['리듬게임 신기록. 어깨가 으쓱여졌다.','신기록 스코어 사진'],['인형뽑기에 만 원을 썼다. 끙, 혼나려나.','곰인형'],['격투 게임에서 초등학생에게 졌다. 분하다.','오락실 코인']]},
+ {n:'도서관',c:60,t:'조용한 곳',x:252,y:120,k:'--leaf',ev:[['읽으려던 책은 대출 중. 옆 칸 책을 대신 빌렸다.','소설책 한 권'],['열람실에서 깜빡 졸았다. 개운하다.','열람실 좌석 영수증'],['신간 코너에서 표지만 보고 한 권을 골랐다.','대출 영수증']]},
+ {n:'강변 산책로',c:90,t:'바깥',x:350,y:112,k:'--sky',ev:[['바람이 차다. 그래도 노을이 예뻐서 한참 서 있었다.','노을 사진'],['자전거 무리가 지나갔다. 괜히 걸음이 빨라졌다.','낙엽 한 장'],['벤치에 앉아 강아지 산책 행렬을 구경했다.','강아지 그림이 그려진 메모장 한 장']]},
+ {n:'놀이터',c:30,t:'바깥',x:88,y:204,k:'--leaf',ev:[['아무도 없는 그네를 탔다. 생각보다 높이 올라간다.','모래 묻은 신발'],['정글짐 꼭대기에서 동네를 내려다봤다.','주운 500원 동전'],['미끄럼틀이 이렇게 좁았나. 겨우 내려왔다.','구겨진 전단지']]}
+];
+// B 스크립트: 소지품 이름 → [한발 늦었을 때 발견하는 흔적, 붙잡았을 때 A의 모습]
+const TRACE={
+ '담배꽁초':['담벼락 밑에 아직 연기가 가시지 않은 꽁초 하나. 설마.','골목 담벼락에 기대 딴청을 피우고 있다. 뭔가 숨기는 눈치다.'],
+ '뒷골목#1':['골목이 유난히 조용하다. 방금 누가 지나간 듯 발소리가 멀어진다.','어두운 골목 한가운데 멈춰 서 있다. 뒤돌아보는 얼굴이 조금 굳어 있다.'],
+ '뒷골목#2':['골목 끝 낡은 벽에 오래된 낙서가 있다. 낯익은 글씨체다.','낡은 벽 앞에서 오래된 낙서를 손끝으로 쓸고 있다.'],
+ '신라면 소컵':['직원이 말한다. "컵라면 드신 분이요? 국물까지 다 드시고 가셨어요." 테이블에 빨간 국물 자국이 남아 있다.','창가 테이블에서 신라면 소컵을 후후 불고 있다.'],
+ '바나나우유':['직원이 말한다. "바나나우유 두 개 사 간 분이 있었는데."','바나나우유 두 개를 양손에 들고 있다. 하나를 슬쩍 내민다.'],
+ '작은 인형 키링':['뽑기 기계 옆에 빈 캡슐이 굴러다닌다. 방금 누가 뽑고 간 모양이다.','뽑기 기계 앞에서 키링을 들고 혼자 웃고 있다.'],
+ '카페 영수증':['창가 자리가 막 비었다. 컵 자국이 아직 마르지 않았다.','창가 자리에 느긋하게 앉아 있다.'],
+ '쿠키 반쪽':['사장님이 말한다. "쿠키 서비스 드린 분이요? 반만 드시고 싸 가셨어요."','쿠키 반쪽을 입에 문 채 눈이 마주쳤다.'],
+ '스탬프 쿠폰':['계산대에서 사장님이 혼잣말을 한다. "그분 이제 한 칸 남았네."','계산대 앞에서 쿠폰에 도장을 받고 있다.'],
+ '빈 페트병':['청소 중인 방에서 빈 페트병이 나온다. 사장님 말로는 목을 엄청 쓰셨다고.','카운터 앞에서 물을 벌컥벌컥 마시고 있다.'],
+ '박하사탕 껍질':['카운터 사탕 바구니가 눈에 띄게 줄어 있다. 바닥엔 박하사탕 껍질.','박하사탕을 오도독 씹으며 방에서 나오고 있다.'],
+ '마이크 커버':['복도 끝 방에 아직 열기가 남아 있다. 방금 누가 나간 것 같다.','복도에서 마이크 커버를 벗기며 나오고 있다.'],
+ '신기록 스코어 사진':['리듬게임 랭킹 1위에 낯익은 이니셜이 찍혀 있다.','리듬게임 기계 앞에서 신기록 화면을 찍고 있다.'],
+ '곰인형':['인형뽑기 기계가 휑하다. 누가 큰 걸 뽑아 간 모양이다.','곰인형을 끌어안고 어색하게 웃는다.'],
+ '오락실 코인':['격투 게임 앞 초등학생이 말한다. "아까 그 사람? 제가 이겼는데요."','격투 게임 앞에서 초등학생에게 또 지고 있다.'],
+ '소설책 한 권':['사서가 말한다. "그 책은 대출 중이라 옆 칸 책 빌려 가셨어요."','서가 사이에서 소설책을 펼쳐 들고 있다.'],
+ '열람실 좌석 영수증':['열람실 한 자리에 아직 온기가 남아 있다. 엎드려 잔 자국까지.','열람실 책상에 엎드려 자고 있다. 깨우기 미안할 정도로.'],
+ '대출 영수증':['신간 코너에 한 칸이 비어 있다. 방금 누가 빌려 갔다.','신간 코너 앞에서 표지를 구경하고 있다.'],
+ '노을 사진':['노을은 이미 졌다. 아까 여기서 한참 사진 찍던 사람이 있었다고.','난간에 기대 노을 사진을 찍고 있다.'],
+ '낙엽 한 장':['산책로 벤치 위에 낙엽 한 장이 반듯하게 놓여 있다.','낙엽을 주워 하늘에 비춰보고 있다.'],
+ '강아지 그림이 그려진 메모장 한 장':['벤치 위에 강아지 그림 메모가 남아 있다. 낯익은 그림체다.','벤치에 앉아 지나가는 강아지들을 그리고 있다.'],
+ '모래 묻은 신발':['그네 아래 모래에 발자국이 선명하다. 아직 새것이다.','그네를 타다가 눈이 마주쳤다. 발로 브레이크를 건다.'],
+ '주운 500원 동전':['정글짐 아래 모래를 누가 뒤적거린 흔적이 있다.','정글짐 꼭대기에서 손을 흔든다. 500원짜리를 자랑한다.'],
+ '구겨진 전단지':['미끄럼틀 출구에 구겨진 전단지가 떨어져 있다.','미끄럼틀 중간에 끼어 있다. 도와달라는 눈빛이다.']
+};
+const HOME={x:228,y:206};
+const WALK=[['골목에서 고양이와 눈이 마주쳤다. 먼저 피한 건 나였다.',0],['신호등이 연달아 빨간불이다. 5분 손해.',5],['아는 얼굴이 보여서 모자를 눌러썼다.',0],['길을 잘못 들었다. 10분 돌아갔다.',10],['붕어빵 냄새가 났지만 참았다.',0]];
+const TOGETHER=['둘이 나란히 걸으니 아까보다 길이 짧게 느껴진다.','"여기 진짜 맛있다니까?" 반쯤 설득당했다.','잡으러 온 건데 어느새 같이 구경하고 있다.','사진 한 장 찍자고 해서 찍어줬다. 두 장 더 찍었다.'];
+const TOG={
+ '편의점':['"이거 먹어봤어? 신상이래." 결국 둘이 하나씩 샀다.','계산은 내가 했다. 잡으러 온 사람이 왜.'],
+ '동네 카페':['"여기 쿠키 진짜 맛있다니까?" 반쯤 설득당했다.','창가 자리에 나란히 앉았다. 잡으러 온 건 잠깐 잊었다.'],
+ '코인노래방':['"딱 한 곡만." 그 한 곡이 다섯 곡이 됐다.','듀엣곡을 골라놨다. 도망갈 수가 없다.'],
+ '뒷골목':['좁은 골목을 둘이 바짝 붙어 걸었다. 왠지 말수가 줄었다.','"여기, 예전에 자주 왔었어." 더 묻지 않기로 했다.'],
+ '오락실':['인형뽑기 앞에서 둘이 훈수를 두다. 결국 빈손.','리듬게임 2인 플레이. 점수는 비밀로 하기로 했다.'],
+ '도서관':['조용히 하라는 눈치를 받았다. 둘이 동시에 입을 막았다.','잡으러 온 건데 어느새 같이 책을 고르고 있다.'],
+ '강변 산책로':['둘이 나란히 걷다 보니 아까보다 길이 짧게 느껴진다.','노을 사진 한 장 찍자고 해서 찍어줬다. 두 장 더 찍었다.'],
+ '놀이터':['그네를 하나씩 차지했다. 누가 더 높이 올라가나 내기했다.','"밀어줘." 어쩌다 보니 그네를 밀어주고 있다.']
+};
+const TIRED=['여긴 온 흔적이 없다. 다리만 아프다.','주변을 두 바퀴 돌았다. 아무도 없다.','혹시 몰라 화장실 앞에서도 기다려봤다. 허탕.','사람은 많은데 그 얼굴은 없다.'];
+const ITEMS=PL.flatMap(p=>p.ev.map(e=>e[1])),EVKEY=PL.flatMap(p=>p.ev.map((e,k)=>p.n+'#'+k));
+const trOf=x=>TRACE[ITEMS[x]]||TRACE[EVKEY[x]]||['바닥에 무언가 떨어져 있다.','어딘가를 멍하니 보고 서 있다.'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const josa=(w,a,b)=>{const c=w.charCodeAt(w.length-1)-44032;return w+(c>=0&&c<11172&&c%28?a:b)};
+const KEY='ssadol';
+const enc=o=>{const b=new TextEncoder().encode(JSON.stringify(o));return Array.from(b,(x,i)=>((x^KEY.charCodeAt(i%6)^(i*7&255))&255).toString(16).padStart(2,'0')).join('')};
+const dec=h=>{const b=new Uint8Array(h.match(/../g).map((x,i)=>parseInt(x,16)^KEY.charCodeAt(i%6)^(i*7&255)));return JSON.parse(new TextDecoder().decode(b))};
+
+let S={};
+const fmt=m=>{m=Math.max(0,m);const h=Math.floor(m/60),r=m%60;return (h?h+'시간 ':'')+(r||!h?r+'분':'')};
+
+const SKY=[[0,{map:'#e3f1db',park:'#c9e6b8',road:'#ffffff',water:'#bfe0f4',bg:'#ffffff',ink:'#26262e',win:'#ffffff'}],
+ [.42,{map:'#f1e4c6',park:'#d9d49c',road:'#fff6e4',water:'#f2cba9',bg:'#fff8ee',ink:'#3a2a22',win:'#fff4e0'}],
+ [.62,{map:'#8a78a6',park:'#78809f',road:'#b7a6c8',water:'#6c7db6',bg:'#efe6f5',ink:'#2a2238',win:'#ffd47a'}],
+ [1,{map:'#1f2540',park:'#25324f',road:'#3a4266',water:'#152040',bg:'#2c3456',ink:'#eef0ff',win:'#ffcf5c'}]];
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mixc=(a,b,t)=>'#'+hx(a).map((v,i)=>Math.round(v+(hx(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
+function skyAt(p){p=Math.min(1,Math.max(0,p));let i=0;while(i<SKY.length-2&&p>SKY[i+1][0])i++;const[p0,a]=SKY[i],[p1,b]=SKY[i+1],t=(p-p0)/(p1-p0),o={};for(const k in a)o[k]=mixc(a[k],b[k],t);return o}
+const LAMPS=[[30,84],[160,84],[265,84],[30,166],[160,166],[265,166],[110,20],[212,20],[110,228],[318,135],[212,140]];
+
+function drawMap(){
+  const W=400,H=240,col=k=>`var(${k})`;
+  const pr=Math.min(1,S.used/TOTAL),K=skyAt(pr),nf=Math.min(1,Math.max(0,(pr-.5)/.2)),M=$('map');for(const k in K)M.style.setProperty('--'+k,K[k]);
+  const path=(r,c,dash)=>r.length?`<polyline points="${[HOME,...r.map(i=>PL[i])].map(p=>p.x+','+p.y).join(' ')}" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" ${dash?'stroke-dasharray="2 7"':''}/>`:'';
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="동네 지도">
+  <path d="M372 0 C352 60 392 120 366 170 C350 205 378 228 372 240 L400 240 L400 0Z" fill="var(--water)"/>
+  <ellipse cx="88" cy="206" rx="62" ry="30" fill="var(--park)"/>
+  <ellipse cx="300" cy="186" rx="40" ry="20" fill="var(--park)"/>
+  <g stroke="var(--road)" stroke-width="12" stroke-linecap="round" fill="none">
+   <path d="M0 84 H360"/><path d="M0 166 H350"/><path d="M110 0 V240"/><path d="M212 0 V240"/><path d="M318 0 V200"/>
+  </g>`;
+  s+=LAMPS.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${(2+6*nf).toFixed(1)}" fill="var(--win)" opacity="${(.12+.3*nf).toFixed(2)}"/><circle cx="${x}" cy="${y}" r="2" fill="var(--win)" opacity="${(.25+.75*nf).toFixed(2)}"/>`).join('');
+  {const mins=15*60+Math.min(S.used,TOTAL),hh=Math.floor(mins/60),clk=`${hh<12?'오전':'오후'} ${hh>12?hh-12:hh}:${String(mins%60).padStart(2,'0')}`;
+  s+=`<g transform="translate(292 208)"><rect width="100" height="26" rx="13" class="lb"/>${nf<.5?'<circle cx="15" cy="13" r="6" fill="#f6c343"/>':'<path d="M18 6a7.5 7.5 0 1 0 0 14a6 6 0 1 1 0-14z" fill="#ffe08a"/>'}<text x="28" y="18.5" style="font-size:14px">${clk}</text></g>`}
+  if(S.mode!=='a'&&S.reveal)s+=path(S.A.r,'var(--coral)',true);
+  s+=path(S.route,S.mode==='a'?'var(--coral)':'var(--sky)',false);
+  s+=`<g transform="translate(${HOME.x} ${HOME.y})"><path d="M-14 0 V-14 L0 -26 L14 -14 V0Z" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round"/><rect x="-4" y="-9" width="8" height="9" fill="var(--ink)"/><text x="22" y="-4">집</text></g>`;
+  PL.forEach((p,i)=>{
+    const ti=S.route.indexOf(i),ai=S.reveal?S.A.r.indexOf(i):-1;
+    s+=`<g transform="translate(${p.x} ${p.y})"><rect x="-15" y="-13" width="30" height="24" rx="7" fill="${col(p.k)}"/><rect x="-7" y="-6" width="14" height="9" rx="2" fill="var(--win)" opacity=".9"/><rect x="${-(p.n.length*7.5+7)}" y="16" width="${p.n.length*15+14}" height="21" rx="10.5" class="lb"/><text y="31.5" text-anchor="middle">${p.n}</text>`;
+    if(ti>=0)s+=`<circle cx="15" cy="-13" r="9" fill="${S.mode==='a'?'var(--coral)':'var(--sky)'}"/><text x="15" y="-8.5" text-anchor="middle" style="fill:#fff;stroke:none;font-size:12px">${ti+1}</text>`;
+    if(ai>=0)s+=`<circle cx="-15" cy="-13" r="9" fill="var(--coral)"/><text x="-15" y="-8.5" text-anchor="middle" style="fill:#fff;stroke:none;font-size:12px">${ai+1}</text>`;
+    s+='</g>';
+  });
+  const at=S.route.length?PL[S.route[S.route.length-1]]:HOME,mc=S.mode==='a'?'var(--coral)':'var(--sky)';
+  const pv=S.prev||at;S.prev=at;
+  if(S.mode!=='a'&&S.reveal){const al=PL[S.A.r[S.caught>=0?S.caught:S.A.r.length-1]],ax=al===at?al.x-18:al.x,ay=al.y-6;s+=`<g transform="translate(${ax} ${ay})"><circle r="11" fill="var(--coral)" stroke="var(--bg)" stroke-width="2.5"/><circle cx="-3.5" cy="-1" r="1.6" fill="#26262e"/><circle cx="3.5" cy="-1" r="1.6" fill="#26262e"/></g>`}
+  s+=`<g id="me" style="transform:translate(${pv.x}px,${pv.y-6}px)"><circle r="11" fill="${mc}" stroke="var(--bg)" stroke-width="2.5"/><circle cx="-3.5" cy="-1" r="1.6" fill="#26262e"/><circle cx="3.5" cy="-1" r="1.6" fill="#26262e"/></g></svg>`;
+  $('map').innerHTML=s;
+  const me=$('me');requestAnimationFrame(()=>requestAnimationFrame(()=>{me.style.transform=`translate(${at.x}px,${at.y-6}px)`}));
+}
+function status(){
+  $('turns').innerHTML=[...Array(TURNS).keys()].map(i=>`<i class="${i<S.route.length?'on':''}">${i+1}</i>`).join('');
+  const left=TOTAL-S.used;$('fill').style.width=Math.max(0,left/TOTAL*100)+'%';$('tleft').textContent=fmt(left)+' 남음';
+  const b=S.mode==='a'?S.items:S.clues;
+  $('bag').innerHTML=b.length?b.map(x=>`<span class="chip">${esc(x)}</span>`).join(''):`<span class="empty">${S.mode==='a'?'소지품 없음':'단서 없음'}</span>`;
+}
+function line(html,cls=''){const p=document.createElement('p');p.className=cls;p.innerHTML=html;$('log').appendChild(p);p.scrollIntoView({block:'nearest',behavior:'smooth'});return p}
+function box(html){const d=document.createElement('div');d.innerHTML=html;$('log').appendChild(d);d.scrollIntoView({block:'nearest',behavior:'smooth'});return d}
+function setWho(){document.documentElement.style.setProperty('--who',S.mode==='a'?'var(--coral)':'var(--sky)')}
+
+function choices(){
+  const left=TOTAL-S.used,rest=TURNS-1-S.route.length,seen=i=>S.route.includes(i);
+  let ok=PL.map((p,i)=>!seen(i)&&p.c+30*rest<=left);
+  if(!ok.some(Boolean)){const m=Math.min(...PL.filter((p,i)=>!seen(i)).map(p=>p.c));ok=PL.map((p,i)=>!seen(i)&&p.c===m)}
+  const d=document.createElement('div');d.className='choices';
+  d.innerHTML=PL.map((p,i)=>`<button data-i="${i}" class="${seen(i)?'seen':''}" ${ok[i]?'':'disabled'}><b>${p.n}</b><span>${p.c}분</span></button>`).join('');
+  d.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;d.remove();go(+b.dataset.i)};
+  $('log').appendChild(d);d.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+async function go(i){
+  const p=PL[i],t=S.route.length;
+  line(`${t+1}번째 행선지 · ${p.n}`,'head');
+  await sleep(350);
+  if(Math.random()<.45){const w=pick(WALK);line(esc(w[0]),'walk');S.used+=w[1];await sleep(500)}
+  S.route.push(i);S.used+=p.c;drawMap();status();await sleep(700);
+  if(!S.dark&&S.used/TOTAL>=.55){S.dark=1;line('어느새 해가 졌다. 가로등이 하나둘 켜진다.','walk');await sleep(450)}
+  if(S.mode==='a'){
+    const ek=Math.floor(Math.random()*p.ev.length),e=p.ev[ek];S.evi.push(i*3+ek);line(esc(e[0]),'say');await sleep(450);
+    if(e[1]){S.items.push(e[1]);line(`<span class="chip">${esc(e[1])}</span> 챙겼다.`,'get')}status();await sleep(350);
+    S.route.length<TURNS?choices():finishA();
+  }else{
+    const A=S.A,an=esc(A.n);
+    if(A.r[t]===i){S.caught=t;line(`저 앞에 익숙한 뒷모습. ${esc(josa(A.n,'이','가'))} ${esc(trOf(A.i[t])[1])}`,'say');await sleep(600);return finishB()}
+    const at=A.r.indexOf(i);
+    if(at>=0&&at<t){S.clues.push(ITEMS[A.i[at]]||'수상한 기척');line(`${esc(trOf(A.i[at])[0])} 한발 늦었다.`,'say')}
+    else if(at>t){line(`"아직 그런 사람은 안 왔어요." 이상하게 찜찜하다.`,'say');S.clues.push(p.n+'?')}
+    else line(esc(pick(TIRED)),'say');
+    status();await sleep(400);
+    S.route.length<TURNS?choices():finishB();
+  }
+}
+const B62='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const mask=b=>b.map((x,i)=>(x^KEY.charCodeAt(i%6)^(i*7&255))&255);
+const toB62=b=>{let n=1n;for(const x of b)n=(n<<8n)|BigInt(x);let s='';while(n>0n){s=B62[Number(n%62n)]+s;n/=62n}return s};
+const fromB62=s=>{let n=0n;for(const c of s){const i=B62.indexOf(c);if(i<0)throw 0;n=n*62n+BigInt(i)}const o=[];while(n>1n){o.unshift(Number(n&255n));n>>=8n}if(n!==1n)throw 0;return o};
+const packN=(f,nb)=>{let N=0n;for(const[v,b]of f)N=(N<<BigInt(b))|BigInt(v);const o=[];for(let k=0;k<nb;k++){o.unshift(Number(N&255n));N>>=8n}return o};
+const unpackN=(bytes,sizes)=>{let N=0n;for(const x of bytes)N=(N<<8n)|BigInt(x);const out=[];for(let k=sizes.length-1;k>=0;k--){out[k]=Number(N&((1n<<BigInt(sizes[k]))-1n));N>>=BigInt(sizes[k])}return out};
+const u8=s=>[...new TextEncoder().encode(s)],s8=b=>new TextDecoder().decode(new Uint8Array(b));
+const encFind=o=>'f-'+toB62(mask([...packN(o.r.flatMap((r,k)=>[[r,3],[o.i[k]-r*3,2]]),4),...u8(o.n)]));
+const decFind=s=>{const b=mask(fromB62(s)),f=unpackN(b.slice(0,4),Array(10).fill(0).map((_,k)=>k%2?2:3)),r=[],i=[];for(let k=0;k<5;k++){r.push(f[k*2]);i.push(f[k*2]*3+f[k*2+1])}return{n:s8(b.slice(4))||'A',r,i}};
+const encRes=o=>{const br=o.br.slice(0,5),pad=[...br,0,0,0,0,0].slice(0,5),a=u8(o.a),bb=u8(o.b);return 's-'+toB62(mask([...packN([[o.c+1,3],...o.r.map(x=>[x,3]),[br.length,3],...pad.map(x=>[x,3])],5),a.length,...a,...bb]))};
+const decRes=s=>{const b=mask(fromB62(s)),f=unpackN(b.slice(0,5),Array(12).fill(3)),L=b[5];return{c:f[0]-1,r:f.slice(1,6),br:f.slice(7,7+f[6]),a:s8(b.slice(6,6+L))||'A',b:s8(b.slice(6+L))||'B'}};
+const parseCode=h=>{h=String(h).replace(/^.*#/,'').trim();if(/^f-[0-9A-Za-z]+$/.test(h))return{t:'f',o:decFind(h.slice(2))};if(/^s-[0-9A-Za-z]+$/.test(h))return{t:'s',o:decRes(h.slice(2))};if(/^b-[0-9a-f]+$/.test(h))return{t:'f',o:dec(h.slice(2))};if(/^r-[0-9a-f]+$/.test(h))return{t:'s',o:dec(h.slice(2))};if(/^[0-9A-Za-z]+$/.test(h))return{t:'f',o:decFind(h)};return null};
+const linkOf=code=>location.href.split('#')[0]+'#'+code;
+function shareBox(label,url,code,next){
+  const d=box(`<div class="form"><span class="small">${label}</span><div class="row"><input id="sl" readonly><button class="btn" id="cp" style="flex:none">복사</button></div><span class="small">링크가 안 열리면 코드로: <b id="cd" style="overflow-wrap:anywhere"></b></span><button class="btn main" id="again">${next}</button></div>`);
+  $('sl').value=url;$('cd').textContent=code;
+  $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('cp').textContent='복사됨'}catch(e){$('sl').select();$('cp').textContent='직접 복사'}};
+  $('again').onclick=()=>{location.hash='';start()};
+}
+async function finishA(){
+  await sleep(400);line('...자꾸 누가 따라오는 듯한 기분이 든다. 착각이겠지?','say');
+  const o={n:S.name,r:S.route,i:S.evi},code=encFind(o);
+  shareBox('이 링크를 찾으러 올 사람에게 보내세요.',linkOf(code),code,'다시 산책하기');
+}
+async function finishB(){
+  const A=S.A,br=S.route.slice();
+  if(S.caught>=0){line('연행 성공','head');line(`${S.caught+1}번째 행선지 ${PL[A.r[S.caught]].n}에서 검거.`,'big');await sleep(600);
+    const left=A.r.slice(S.caught+1);
+    if(left.length){line(`"어차피 나왔으니까 원래 가려던 데 같이 가자." ${esc(josa(A.n,'이','가'))} 앞장선다.`,'say');
+      for(const i of left){await sleep(700);line('같이 · '+PL[i].n,'head');S.route.push(i);drawMap();await sleep(700);line(esc(pick(TOG[PL[i].n]||TOGETHER)),'say')}}
+    await sleep(700);line('나란히 집으로','head');S.prev=null;line('둘 다 적당히 지쳐서 집에 들어왔다. 씻는 순서는 가위바위보로 정했다.','say')}
+  else{line('귀가','head');line('다리가 후들거린다. 결국 빈손으로 집에 돌아왔다.','say');await sleep(500);line(`${esc(josa(A.n,'은','는'))} 이미 깨끗이 씻고 뽀송해진 상태였다.`,'big');line(`${esc(A.n)}: ${pick(['뭐야. 어디 갔다 와! 기다렸잖아.','바보, 늦어.','왜 이렇게 늦었어?'])}`,'say')}
+  S.reveal=true;drawMap();await sleep(300);line(`${esc(A.n)}의 진짜 동선: `+A.r.map(i=>PL[i].n).join(' → '),'walk');
+  const o={a:A.n,b:S.name,c:S.caught,r:A.r,br},code=encRes(o);
+  shareBox('결과 모아 보기',linkOf(code),code,'내가 산책하러 가기');
+}
+function nameForm(ph,btn,cb,extra=''){
+  const d=box(`<div class="form"><input id="nm" maxlength="10" placeholder="${ph}의 이름" autocomplete="off">${extra}<button class="btn main" id="ok">${btn}</button></div>`);
+  $('ok').onclick=()=>{const v=$('nm').value.trim()||ph;d.remove();cb(v)};
+  $('nm').onkeydown=e=>{if(e.key==='Enter')$('ok').click()};
+}
+function reset(mode){S={mode,prev:null,route:[],items:[],evi:[],clues:[],used:0,caught:-1,reveal:false,A:S.A};setWho();$('log').innerHTML='';drawMap();status()}
+function start(){
+  let p=null;try{if(location.hash.length>3)p=parseCode(location.hash)}catch(e){p=null}
+  if(p&&p.t==='f'&&p.o&&p.o.r)return startB(p.o);
+  if(p&&p.t==='s'&&p.o&&p.o.r)return showR(p.o);
+  reset('a');$('sub').textContent='네 시간, 다섯 군데. 들키지 말고 집에 먼저 들어가기.';
+  if(!window.__introA){window.__introA=1;const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="card" role="dialog" aria-modal="true"><h2>어딜 그렇게 싸돌아 다녀!</h2><p>당신은 날씨가 추우니 집에만 얌전히 있으라는 그의 말을 철저히 무시하고, 몰래 산책을 나갈 예정입니다.</p><p>과연 이 동네 여기저기를 돌아다니면서, 뒤늦게 자신을 찾아 나선 그의 눈을 끝까지 피할 수 있을까요?</p><p>중요한 것은 단 하나,</p><p class="shout a">'예상을 벗어난 움직임을 취할 것.'</p><button class="btn main" id="mclose">닫기</button></div>`;document.body.appendChild(m);const c=m.querySelector('#mclose');c.onclick=()=>m.remove();c.focus()}
+  line('오후 세 시. 집에만 있으려니 몸이 근질근질하다.','say');
+  line('딱 네 시간만 나갔다 오자. 얼른!','say');
+  nameForm('A','산책 나가기',v=>{S.name=v;line(`${esc(v)}, 슬리퍼를 신고 나왔다.`,'walk');choices()},
+   `<details class="join"><summary>찾으러 가는 쪽이라면</summary><div class="row" style="margin-top:8px"><input id="code" placeholder="받은 코드 붙여넣기"><button class="btn" id="go" style="flex:none">입장</button></div></details>`);
+  $('go').onclick=()=>{try{const p=parseCode($('code').value);if(p&&p.t==='f'&&p.o.r)startB(p.o);else throw 0}catch(e){$('code').value='';$('code').placeholder='코드를 다시 확인해주세요'}};
+}
+function startB(A){
+  S.A=A;reset('b');
+  {const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="card" role="dialog" aria-modal="true"><p>이런, 날씨도 추우니 집에 얌전히 있으라고 했는데. 그 사이에 ${esc(josa(A.n,'이','가'))} 홀라당 집을 나가버렸습니다.</p><p>${esc(josa(A.n,'은','는'))} 어디로 갔을까요? 한시라도 빨리 찾아 나서야 합니다.</p><p class="shout">감기 걸린다고!</p><button class="btn main" id="mclose">닫기</button></div>`;document.body.appendChild(m);const c=m.querySelector('#mclose');c.onclick=()=>m.remove();c.focus()}$('sub').textContent=`${A.n}을(를) 같은 시간, 같은 장소에서 붙잡기.`;
+  line(`${esc(josa(A.n,'이랑','랑'))} 연락이 안 된다. 나간 지 벌써 한참이다.`,'say');
+  line(`책상 위 쪽지: "${pick(['금방 와!','산책 다녀올게.','어디 가 있게 :b'])}"`,'say');status();
+  nameForm('B','찾으러 나가기',v=>{S.name=v;line('같은 순서로, 같은 곳에서 마주쳐야 잡을 수 있다.','walk');choices()});
+}
+function showR(o){
+  S.A={n:o.a,r:o.r,i:[]};reset('b');S.route=o.br;S.used=TOTAL;S.reveal=true;S.caught=o.c;drawMap();status();
+  $('sub').textContent='결과 도착';
+  line(o.c>=0?'연행 성공':'귀가 완료','head');
+  line(o.c>=0?`${esc(josa(o.a,'은','는'))} ${o.c+1}번째 행선지 ${PL[o.r[o.c]].n}에서 ${esc(o.b)}에게 붙잡혔다.`:`${esc(josa(o.b,'이','가'))} 녹초가 되어 집에 돌아왔을 때, ${esc(josa(o.a,'은','는'))} 이미 깨끗이 씻고 뽀송해진 상태였다.`,'big');
+  if(o.c<0)line(`${esc(o.a)}: ${pick(['뭐야. 어디 갔다 와! 기다렸잖아.','바보, 늦어.','왜 이렇게 늦었어?'])}`,'say');
+  $('log').appendChild(document.createElement('hr'));
+  line(`${esc(o.a)}: `+o.r.map(i=>PL[i].n).join(' → '),'walk');
+  line(`${esc(o.b)}: `+o.br.map(i=>PL[i].n).join(' → '),'walk');
+  const d=box('<div class="form"><button class="btn main" id="again">처음으로</button></div>');
+  $('again').onclick=()=>{location.hash='';start()};
+}
+let AC;function blip(){if(!VOL.fx)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(620+Math.random()*80,t);o.frequency.exponentialRampToValueAtTime(1400,t+.07);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,.28*VOL.fx),t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.13);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.14)}catch(e){}}
+const BG={on:true,timer:null,step:0,next:0,out:null};
+const MEL=[72,0,67,69,72,0,67,0, 69,0,64,67,69,72,69,0, 65,0,69,72,74,0,72,69, 67,0,71,74,72,0,0,0, 64,67,72,0,71,72,74,0, 72,0,69,0,64,0,67,69, 65,69,72,0,77,0,74,72, 71,0,74,0,72,0,0,0];
+const BASS=[48,45,41,43,48,45,41,43],ST=60/104/2,hz=m=>440*2**((m-69)/12);
+function tone(m,t,d,type,v){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=hz(m);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(BG.out);o.start(t);o.stop(t+d+.02)}
+function tick(){while(BG.next<AC.currentTime+.15){const s=BG.step%MEL.length,t=BG.next;if(MEL[s]){tone(MEL[s],t,.45,'triangle',.09);tone(MEL[s]+12,t,.25,'sine',.025)}if(s%8===0)tone(BASS[s/8|0],t,ST*7,'sine',.11);if(s%8===4)tone(BASS[s/8|0]+7,t,ST*3,'sine',.06);BG.step++;BG.next+=ST}}
+function bgmStart(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();if(BG.timer)return;BG.out=AC.createGain();BG.out.gain.value=.9*VOL.bg;BG.out.connect(AC.destination);BG.next=AC.currentTime+.05;BG.timer=setInterval(tick,30)}catch(e){}}
+function bgmStop(){clearInterval(BG.timer);BG.timer=null;try{const g=BG.out;g.gain.setTargetAtTime(0,AC.currentTime,.05);setTimeout(()=>g.disconnect(),400)}catch(e){}}
+const VOL={fx:.7,bg:.6};try{const v=JSON.parse(localStorage.getItem('ssadol-vol')||'null');if(v&&v.fx>=0&&v.bg>=0){VOL.fx=v.fx;VOL.bg=v.bg}}catch(e){}
+$('vfx').value=VOL.fx*100;$('vbg').value=VOL.bg*100;BG.on=VOL.bg>0;
+const saveVol=()=>{try{localStorage.setItem('ssadol-vol',JSON.stringify(VOL))}catch(e){}};
+$('snd').onclick=()=>{const v=$('vol');v.hidden=!v.hidden;$('snd').setAttribute('aria-expanded',String(!v.hidden))};
+$('vfx').oninput=e=>{VOL.fx=e.target.value/100;saveVol()};
+$('vfx').onchange=()=>blip();
+$('vbg').oninput=e=>{VOL.bg=e.target.value/100;saveVol();BG.on=VOL.bg>0;if(!BG.on)bgmStop();else{bgmStart();try{BG.out.gain.setTargetAtTime(.9*VOL.bg,AC.currentTime,.03)}catch(err){}}};
+document.addEventListener('visibilitychange',()=>{try{if(!AC)return;document.hidden?AC.suspend():AC.resume()}catch(e){}});
+document.addEventListener('click',e=>{const b=e.target.closest('button,summary');if(b&&!b.disabled)blip();if(BG.on&&!BG.timer&&e.target.id!=='bgm')bgmStart()},true);
+$('home').onclick=()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}start()};
+window.addEventListener('hashchange',()=>{if(location.hash.length>3)start()});
+start();
+}
+</script>
+</body>
+</html>
