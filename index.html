@@ -39,6 +39,18 @@ header{position:relative;padding-right:96px}
 .map text{font-family:Jua,sans-serif;font-size:15px;fill:var(--ink)}
 .map .lb{fill:var(--bg);opacity:.9}
 #me{transition:transform .7s ease-in-out}
+#me .bob{transform-box:fill-box;transform-origin:50% 100%;animation:idle 2.4s ease-in-out infinite}
+#me.moving .bob{animation:hop .7s ease-in-out}
+@keyframes idle{50%{transform:scale(1.03,.97)}}
+@keyframes hop{0%,50%,100%{transform:none}25%{transform:translateY(-5px) rotate(-7deg)}75%{transform:translateY(-5px) rotate(7deg)}}
+@media(prefers-reduced-motion:reduce){#me .bob,#me.moving .bob{animation:none}}
+.ava{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ava .thumb{width:44px;height:44px;border-radius:12px;background:var(--bg);border:1.5px dashed var(--line);display:grid;place-items:center;overflow:hidden;flex:none}
+.ava .thumb img{width:100%;height:100%;object-fit:contain}
+.ava .thumb.round{border-radius:50%;border-style:solid}
+.ava .thumb.round img{object-fit:cover}
+.ava .lbl{flex:1;min-width:90px;font-size:14px}
+.ava label.btn{cursor:pointer}
 .bag{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;min-height:24px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:20px;background:var(--panel);border:1px solid var(--line);white-space:nowrap}
 .chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mustard)}
@@ -79,6 +91,12 @@ input{font:16px "Gowun Dodum",sans-serif;color:var(--ink);background:var(--bg);b
 .modal .shout{font:400 20px/1.3 Jua,sans-serif;color:var(--sky);margin-bottom:6px}
 .modal h2{font:400 24px/1.2 Jua,sans-serif;margin:0 0 4px;color:var(--coral)}
 .modal .a{color:var(--coral)}
+.modal .pxa{width:84px;height:84px;object-fit:contain;image-rendering:pixelated;align-self:center}
+.chk{display:flex;align-items:flex-start;gap:8px;cursor:pointer}
+.chk input{min-height:0;flex:none;width:18px;height:18px;margin-top:2px;accent-color:var(--who)}
+.modal .shot{width:100%;border-radius:12px;display:block}
+.modal a.btn{text-decoration:none}
+.modal .card{max-height:calc(100svh - 32px);overflow-y:auto}
 @keyframes fade{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){.modal,.modal .card{animation:none}}
 </style>
@@ -155,6 +173,7 @@ const TOG={
  '강변 산책로':['둘이 나란히 걷다 보니 아까보다 길이 짧게 느껴진다.','노을 사진 한 장 찍자고 해서 찍어줬다. 두 장 더 찍었다.'],
  '놀이터':['그네를 하나씩 차지했다. 누가 더 높이 올라가나 내기했다.','"밀어줘." 어쩌다 보니 그네를 밀어주고 있다.']
 };
+const AQ=['뭐야. 어디 갔다 와! 기다렸잖아.','바보, 늦어.','왜 이렇게 늦었어?'];
 const TIRED=['여긴 온 흔적이 없다. 다리만 아프다.','주변을 두 바퀴 돌았다. 아무도 없다.','혹시 몰라 화장실 앞에서도 기다려봤다. 허탕.','사람은 많은데 그 얼굴은 없다.'];
 const ITEMS=PL.flatMap(p=>p.ev.map(e=>e[1])),EVKEY=PL.flatMap(p=>p.ev.map((e,k)=>p.n+'#'+k));
 const trOf=x=>TRACE[ITEMS[x]]||TRACE[EVKEY[x]]||['바닥에 무언가 떨어져 있다.','어딘가를 멍하니 보고 서 있다.'];
@@ -168,6 +187,61 @@ const enc=o=>{const b=new TextEncoder().encode(JSON.stringify(o));return Array.f
 const dec=h=>{const b=new Uint8Array(h.match(/../g).map((x,i)=>parseInt(x,16)^KEY.charCodeAt(i%6)^(i*7&255)));return JSON.parse(new TextDecoder().decode(b))};
 
 let S={};
+const AVA={a:null,b:null,oa:null,ob:null},AVOK=/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
+function avaSet(k,v,keep){if(v&&!AVOK.test(v.u))v=null;AVA[k]=v;if(v){const im=new Image();im.src=v.u;v.img=im}if(keep)return;try{v?localStorage.setItem('ssadol-ava-'+k,JSON.stringify({u:v.u,t:v.t})):localStorage.removeItem('ssadol-ava-'+k)}catch(e){}}
+['a','b','oa','ob'].forEach(k=>{try{const v=JSON.parse(localStorage.getItem('ssadol-ava-'+k)||'null');if(v)avaSet(k,v,1)}catch(e){}});
+async function processFile(f){
+  const url=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)}),im=new Image();
+  await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src=url});
+  const w0=im.naturalWidth,h0=im.naturalHeight,s=Math.min(1,256/Math.max(w0,h0)),W=Math.max(1,Math.round(w0*s)),H=Math.max(1,Math.round(h0*s));
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(im,0,0,W,H);
+  const d=g.getImageData(0,0,W,H).data;let clear=0,x0=W,y0=H,x1=-1,y1=-1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=d[(y*W+x)*4+3];if(a<200)clear++;if(a>16){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+  const o=document.createElement('canvas'),q=o.getContext('2d');
+  if(clear/(W*H)>.03&&x1>=0){const cw=x1-x0+1,ch=y1-y0+1,k=160/Math.max(cw,ch);o.width=Math.max(1,Math.round(cw*k));o.height=Math.max(1,Math.round(ch*k));
+    q.drawImage(im,x0/s,y0/s,cw/s,ch/s,0,0,o.width,o.height);return{u:o.toDataURL('image/png'),t:1}}
+  const m=Math.min(w0,h0);o.width=o.height=160;q.drawImage(im,(w0-m)/2,(h0-m)/2,m,m,0,0,160,160);return{u:o.toDataURL('image/jpeg',.86),t:0};
+}
+function sprite(k,col,id){
+  const v=av(k),pz=v&&v.px?' style="image-rendering:pixelated"':'';
+  if(!v)return `<circle r="11" fill="${col}" stroke="var(--bg)" stroke-width="2.5"/><circle cx="-3.5" cy="-1" r="1.6" fill="#26262e"/><circle cx="3.5" cy="-1" r="1.6" fill="#26262e"/>`;
+  if(v.t)return `<ellipse cx="0" cy="11" rx="11" ry="3.5" fill="#000" opacity=".22"/><image href="${v.u}" x="-22" y="-34" width="44" height="46" preserveAspectRatio="xMidYMax meet"${pz}/>`;
+  return `<clipPath id="cp${id}"><circle r="13"/></clipPath><circle r="15" fill="${col}"/><image href="${v.u}" x="-13" y="-13" width="26" height="26" preserveAspectRatio="xMidYMid slice" clip-path="url(#cp${id})"${pz}/>`;
+}
+function avaRow(k,label){return `<div class="ava" data-k="${k}" data-l="${esc(label)}"><span class="thumb"></span><span class="lbl">${esc(label)}</span><label class="btn mini"><span>사진 올리기</span><input type="file" accept="image/*" hidden></label><button type="button" class="btn mini del">지우기</button></div>`}
+function av(k){if(k==='a')return S.mode==='a'||S.view==='r'?AVA.a:((S.A&&S.A.px)||AVA.oa);return S.view==='r'?(S.Bpx||AVA.ob):AVA.b}
+async function pxEncode(v){
+  if(!v||!v.img)return null;try{await v.img.decode()}catch(e){}
+  const im=v.img,N=24,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');g.imageSmoothingQuality='high';
+  if(v.t){const s=Math.min(N/im.naturalWidth,N/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;g.drawImage(im,(N-w)/2,N-h,w,h)}else g.drawImage(im,0,0,N,N);
+  const d=g.getImageData(0,0,N,N).data,P=[],idx=new Array(N*N).fill(15);
+  for(let i=0;i<N*N;i++)if(!v.t||d[i*4+3]>=128)P.push(i);
+  if(!P.length)return null;
+  const col=i=>[d[i*4],d[i*4+1],d[i*4+2]],K=Math.min(15,P.length);
+  const sorted=P.slice().sort((a,b)=>{const A=col(a),B=col(b);return(A[0]*3+A[1]*6+A[2])-(B[0]*3+B[1]*6+B[2])});
+  let C=[...Array(K)].map((_,k)=>col(sorted[Math.floor((k+.5)*sorted.length/K)]));
+  for(let it=0;it<8;it++){const sum=C.map(()=>[0,0,0,0]);for(const i of P){const p=col(i);let bk=0,bd=1e9;C.forEach((q,k)=>{const dd=(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2;if(dd<bd){bd=dd;bk=k}});idx[i]=bk;const s=sum[bk];s[0]+=p[0];s[1]+=p[1];s[2]+=p[2];s[3]++}C=C.map((q,k)=>sum[k][3]?sum[k].slice(0,3).map(x=>Math.round(x/sum[k][3])):q)}
+  const out=[v.t?1:0,K,...C.flat()];for(let i=0;i<N*N;i+=2)out.push((idx[i]<<4)|idx[i+1]);return out;
+}
+function pxDecode(b){
+  if(!b||b.length<2)return null;const t=b[0]&1,K=b[1],N=24;if(K<1||K>15||b.length<2+K*3+N*N/2)return null;
+  const pal=[];for(let k=0;k<K;k++)pal.push(b.slice(2+k*3,5+k*3));
+  const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),id=g.createImageData(N,N);
+  for(let i=0;i<N*N;i++){const by=b[2+K*3+(i>>1)],n=i&1?by&15:by>>4;if(n<K){id.data.set([...pal[n],255],i*4)}}
+  g.putImageData(id,0,0);const v={u:c.toDataURL('image/png'),t,px:1};if(!AVOK.test(v.u))return null;const im=new Image();im.src=v.u;v.img=im;return v;
+}
+const lerpStops=(st,p)=>{p=Math.min(1,Math.max(0,p));let i=0;while(i<st.length-2&&p>st[i+1][0])i++;const[p0,a]=st[i],[p1,b]=st[i+1],t=(p-p0)/(p1-p0),o={};for(const k in a)o[k]=mixc(a[k],b[k],t);return o};
+const rgba=(h,a)=>`rgba(${hx(h).join(',')},${a})`,lum=h=>{const[r,g,b]=hx(h);return(.299*r+.587*g+.114*b)/255};
+const catchMins=o=>o.c>=0?o.br.slice(0,o.c+1).reduce((s,p)=>s+PL[p].c,0):TOTAL;
+const clockOf=m=>{const mins=15*60+Math.min(m,TOTAL),hh=Math.floor(mins/60);return`${hh<12?'오전':'오후'} ${hh>12?hh-12:hh}:${String(mins%60).padStart(2,'0')}`};
+const CARDSKY=[[0,{top:'#7fc0ec',bot:'#e2f1fa'}],[.3,{top:'#94c6e6',bot:'#f1f1e6'}],[.5,{top:'#f0a77e',bot:'#fbe2c6'}],[.68,{top:'#4f437c',bot:'#b4859f'}],[1,{top:'#0e132d',bot:'#1d2345'}]];
+function wireAva(root){root.querySelectorAll('.ava').forEach(el=>{
+  const k=el.dataset.k,inp=el.querySelector('input'),del=el.querySelector('.del'),th=el.querySelector('.thumb'),tx=el.querySelector('label span');
+  const paint=()=>{const v=AVA[k];th.textContent='';th.classList.toggle('round',!!v&&!v.t);if(v){const i=new Image();i.alt='';i.src=v.u;th.appendChild(i)}del.hidden=!v;tx.textContent=v?'바꾸기':'사진 올리기'};
+  paint();
+  inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;tx.textContent='불러오는 중...';let ok=1;try{avaSet(k,await processFile(f))}catch(e){ok=0}inp.value='';paint();drawMap();if(!ok)tx.textContent='다시 시도';el.querySelector('.lbl').textContent=ok?el.dataset.l:'이 사진은 열 수 없어요. PNG나 JPG로 올려주세요.'};
+  del.onclick=()=>{avaSet(k,null);paint();drawMap()};
+})}
 const fmt=m=>{m=Math.max(0,m);const h=Math.floor(m/60),r=m%60;return (h?h+'시간 ':'')+(r||!h?r+'분':'')};
 
 const SKY=[[0,{map:'#e3f1db',park:'#c9e6b8',road:'#ffffff',water:'#bfe0f4',bg:'#ffffff',ink:'#26262e',win:'#ffffff'}],
@@ -203,9 +277,9 @@ function drawMap(){
     s+='</g>';
   });
   const at=S.route.length?PL[S.route[S.route.length-1]]:HOME,mc=S.mode==='a'?'var(--coral)':'var(--sky)';
-  const pv=S.prev||at;S.prev=at;
-  if(S.mode!=='a'&&S.reveal){const al=PL[S.A.r[S.caught>=0?S.caught:S.A.r.length-1]],ax=al===at?al.x-18:al.x,ay=al.y-6;s+=`<g transform="translate(${ax} ${ay})"><circle r="11" fill="var(--coral)" stroke="var(--bg)" stroke-width="2.5"/><circle cx="-3.5" cy="-1" r="1.6" fill="#26262e"/><circle cx="3.5" cy="-1" r="1.6" fill="#26262e"/></g>`}
-  s+=`<g id="me" style="transform:translate(${pv.x}px,${pv.y-6}px)"><circle r="11" fill="${mc}" stroke="var(--bg)" stroke-width="2.5"/><circle cx="-3.5" cy="-1" r="1.6" fill="#26262e"/><circle cx="3.5" cy="-1" r="1.6" fill="#26262e"/></g></svg>`;
+  const pv=S.prev||at;S.prev=at;const mk=S.mode==='a'?'a':'b',mv=pv!==at;if(mv&&at.x!==pv.x)S.flip=at.x<pv.x;const fl=S.flip&&av(mk)&&av(mk).t?-1:1;
+  if(S.mode!=='a'&&S.reveal){const al=PL[S.A.r[S.caught>=0?S.caught:S.A.r.length-1]],ax=al===at?al.x-18:al.x,ay=al.y-6;s+=`<g transform="translate(${ax} ${ay})">${sprite('a','var(--coral)','r')}</g>`}
+  s+=`<g id="me" class="${mv?'moving':''}" style="transform:translate(${pv.x}px,${pv.y-6}px)"><g transform="scale(${fl} 1)"><g class="bob">${sprite(mk,mc,'m')}</g></g></g></svg>`;
   $('map').innerHTML=s;
   const me=$('me');requestAnimationFrame(()=>requestAnimationFrame(()=>{me.style.transform=`translate(${at.x}px,${at.y-6}px)`}));
 }
@@ -257,23 +331,27 @@ const fromB62=s=>{let n=0n;for(const c of s){const i=B62.indexOf(c);if(i<0)throw
 const packN=(f,nb)=>{let N=0n;for(const[v,b]of f)N=(N<<BigInt(b))|BigInt(v);const o=[];for(let k=0;k<nb;k++){o.unshift(Number(N&255n));N>>=8n}return o};
 const unpackN=(bytes,sizes)=>{let N=0n;for(const x of bytes)N=(N<<8n)|BigInt(x);const out=[];for(let k=sizes.length-1;k>=0;k--){out[k]=Number(N&((1n<<BigInt(sizes[k]))-1n));N>>=BigInt(sizes[k])}return out};
 const u8=s=>[...new TextEncoder().encode(s)],s8=b=>new TextDecoder().decode(new Uint8Array(b));
-const encFind=o=>'f-'+toB62(mask([...packN(o.r.flatMap((r,k)=>[[r,3],[o.i[k]-r*3,2]]),4),...u8(o.n)]));
+const rt4=o=>packN(o.r.flatMap((r,k)=>[[r,3],[o.i[k]-r*3,2]]),4);
+const encFind=(o,px)=>px?'g-'+toB62(mask([...rt4(o),u8(o.n).length,...u8(o.n),...px])):'f-'+toB62(mask([...rt4(o),...u8(o.n)]));
+const unRt=b=>{const f=unpackN(b.slice(0,4),Array(10).fill(0).map((_,k)=>k%2?2:3)),r=[],i=[];for(let k=0;k<5;k++){r.push(f[k*2]);i.push(f[k*2]*3+f[k*2+1])}return{r,i}};
+const decFind2=s=>{const b=mask(fromB62(s)),L=b[4],o=unRt(b);o.n=s8(b.slice(5,5+L))||'A';o.px=pxDecode(b.slice(5+L));return o};
 const decFind=s=>{const b=mask(fromB62(s)),f=unpackN(b.slice(0,4),Array(10).fill(0).map((_,k)=>k%2?2:3)),r=[],i=[];for(let k=0;k<5;k++){r.push(f[k*2]);i.push(f[k*2]*3+f[k*2+1])}return{n:s8(b.slice(4))||'A',r,i}};
-const encRes=o=>{const br=o.br.slice(0,5),pad=[...br,0,0,0,0,0].slice(0,5),a=u8(o.a),bb=u8(o.b);return 's-'+toB62(mask([...packN([[o.c+1,3],...o.r.map(x=>[x,3]),[br.length,3],...pad.map(x=>[x,3])],5),a.length,...a,...bb]))};
+const encRes=(o,px)=>{const br=o.br.slice(0,5),pad=[...br,0,0,0,0,0].slice(0,5),a=u8(o.a),bb=u8(o.b),hd=packN([[o.c+1,3],...o.r.map(x=>[x,3]),[br.length,3],...pad.map(x=>[x,3])],5);return px?'t-'+toB62(mask([...hd,a.length,...a,bb.length,...bb,...px])):'s-'+toB62(mask([...hd,a.length,...a,...bb]))};
+const decRes2=s=>{const b=mask(fromB62(s)),f=unpackN(b.slice(0,5),Array(12).fill(3)),L=b[5],M=b[6+L];return{c:f[0]-1,r:f.slice(1,6),br:f.slice(7,7+f[6]),a:s8(b.slice(6,6+L))||'A',b:s8(b.slice(7+L,7+L+M))||'B',px:pxDecode(b.slice(7+L+M))}};
 const decRes=s=>{const b=mask(fromB62(s)),f=unpackN(b.slice(0,5),Array(12).fill(3)),L=b[5];return{c:f[0]-1,r:f.slice(1,6),br:f.slice(7,7+f[6]),a:s8(b.slice(6,6+L))||'A',b:s8(b.slice(6+L))||'B'}};
-const parseCode=h=>{h=String(h).replace(/^.*#/,'').trim();if(/^f-[0-9A-Za-z]+$/.test(h))return{t:'f',o:decFind(h.slice(2))};if(/^s-[0-9A-Za-z]+$/.test(h))return{t:'s',o:decRes(h.slice(2))};if(/^b-[0-9a-f]+$/.test(h))return{t:'f',o:dec(h.slice(2))};if(/^r-[0-9a-f]+$/.test(h))return{t:'s',o:dec(h.slice(2))};if(/^[0-9A-Za-z]+$/.test(h))return{t:'f',o:decFind(h)};return null};
-const linkOf=code=>location.href.split('#')[0]+'#'+code;
-function shareBox(label,url,code,next){
-  const d=box(`<div class="form"><span class="small">${label}</span><div class="row"><input id="sl" readonly><button class="btn" id="cp" style="flex:none">복사</button></div><span class="small">링크가 안 열리면 코드로: <b id="cd" style="overflow-wrap:anywhere"></b></span><button class="btn main" id="again">${next}</button></div>`);
-  $('sl').value=url;$('cd').textContent=code;
-  if(!/^https?:/.test(url)){url=code;$('sl').value=code;$('cd').parentNode.textContent='미리보기 화면에서는 링크 대신 코드를 복사해요. 받은 사람은 첫 화면의 "찾으러 가는 쪽이라면"에 붙여넣으면 돼요.'}
-  $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('cp').textContent='복사됨'}catch(e){$('sl').select();$('cp').textContent='직접 복사'}};
-  $('again').onclick=()=>{location.hash='';start()};
+const parseCode=h=>{h=String(h).replace(/^.*#/,'').replace(/\s+/g,'');if(/^g-[0-9A-Za-z]+$/.test(h))return{t:'f',o:decFind2(h.slice(2))};if(/^t-[0-9A-Za-z]+$/.test(h))return{t:'s',o:decRes2(h.slice(2))};if(/^f-[0-9A-Za-z]+$/.test(h))return{t:'f',o:decFind(h.slice(2))};if(/^s-[0-9A-Za-z]+$/.test(h))return{t:'s',o:decRes(h.slice(2))};if(/^b-[0-9a-f]+$/.test(h))return{t:'f',o:dec(h.slice(2))};if(/^r-[0-9a-f]+$/.test(h))return{t:'s',o:dec(h.slice(2))};if(/^[0-9A-Za-z]+$/.test(h))return{t:'f',o:decFind(h)};return null};
+function shareBox(label,make,next,pk){
+  const has=false;
+  const d=box(`<div class="form"><span class="small">${label}</span><div class="row"><input id="sl" readonly><button class="btn" id="cp" style="flex:none">코드 복사</button></div>${has?'<label class="small chk"><input type="checkbox" id="wpx" checked> 내 캐릭터 사진도 코드에 담기 (도트로 작게 바뀌고, 코드가 약 450자로 길어져요)</label>':''}<button class="btn main" id="again">${next}</button></div>`);
+  let code='';const gen=async()=>{$('sl').value='코드 만드는 중...';try{code=await make(has&&$('wpx').checked)}catch(e){code=await make(false)}$('sl').value=code;$('cp').textContent='코드 복사'};gen();
+  if(has)$('wpx').onchange=gen;
+  $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(code);$('cp').textContent='복사됨'}catch(e){$('sl').focus();$('sl').select();$('cp').textContent='직접 복사'}};
+  $('again').onclick=()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}start()};
 }
 async function finishA(){
   await sleep(400);line('...자꾸 누가 따라오는 듯한 기분이 든다. 착각이겠지?','say');
-  const o={n:S.name,r:S.route,i:S.evi},code=encFind(o);
-  shareBox('이 링크를 찾으러 올 사람에게 보내세요.',linkOf(code),code,'다시 산책하기');
+  const o={n:S.name,r:S.route,i:S.evi};
+  shareBox('이 코드를 찾으러 올 사람에게 보내세요. 받은 사람은 이 페이지 첫 화면의 "코드를 받았다면"에 붙여넣으면 돼요.',async()=>encFind(o),'다시 산책하기','a');
 }
 async function finishB(){
   const A=S.A,br=S.route.slice();
@@ -282,18 +360,31 @@ async function finishB(){
     if(left.length){line(`"어차피 나왔으니까 원래 가려던 데 같이 가자." ${esc(josa(A.n,'이','가'))} 앞장선다.`,'say');
       for(const i of left){await sleep(700);line('같이 · '+PL[i].n,'head');S.route.push(i);drawMap();await sleep(700);line(esc(pick(TOG[PL[i].n]||TOGETHER)),'say')}}
     await sleep(700);line('나란히 집으로','head');S.prev=null;line('둘 다 적당히 지쳐서 집에 들어왔다. 씻는 순서는 가위바위보로 정했다.','say')}
-  else{line('귀가','head');line('다리가 후들거린다. 결국 빈손으로 집에 돌아왔다.','say');await sleep(500);line(`${esc(josa(A.n,'은','는'))} 이미 깨끗이 씻고 뽀송해진 상태였다.`,'big');line(`${esc(A.n)}: ${pick(['뭐야. 어디 갔다 와! 기다렸잖아.','바보, 늦어.','왜 이렇게 늦었어?'])}`,'say')}
+  else{line('귀가','head');line('다리가 후들거린다. 결국 빈손으로 집에 돌아왔다.','say');await sleep(500);line(`${esc(josa(A.n,'은','는'))} 이미 깨끗이 씻고 뽀송해진 상태였다.`,'big');S.q=pick(AQ);line(`${esc(A.n)}: ${esc(S.q)}`,'say')}
   S.reveal=true;drawMap();await sleep(300);line(`${esc(A.n)}의 진짜 동선: `+A.r.map(i=>PL[i].n).join(' → '),'walk');
-  const o={a:A.n,b:S.name,c:S.caught,r:A.r,br},code=encRes(o);
-  shareBox('결과 모아 보기',linkOf(code),code,'내가 산책하러 가기');
+  const o={a:A.n,b:S.name,c:S.caught,r:A.r,br,q:S.q};
+  shareBox(`이 결과 코드를 ${esc(A.n)}에게 보내면, 같은 페이지 첫 화면에서 결과를 볼 수 있어요.`,async()=>encRes(o),'내가 산책하러 가기','b');imgButton(o);
 }
-function nameForm(ph,btn,cb,extra=''){
-  const d=box(`<div class="form"><input id="nm" maxlength="10" placeholder="${ph}의 이름" autocomplete="off">${extra}<button class="btn main" id="ok">${btn}</button></div>`);
-  $('ok').onclick=()=>{const v=$('nm').value.trim()||ph;d.remove();cb(v)};
-  $('nm').onkeydown=e=>{if(e.key==='Enter')$('ok').click()};
+function nameForm(ph,btn,cb,extra='',avas=[]){
+  const d=box(`<div class="form"><input id="nm" maxlength="10" placeholder="${ph}의 이름" autocomplete="off">${avas.map(([k,l])=>avaRow(k,l)).join('')}${avas.length?'<span class="small">투명 배경 PNG는 배경 없이 그대로, 일반 사진은 동그랗게 잘려서 지도 위를 걸어 다녀요.</span>':''}${extra}<button class="btn main" id="ok">${btn}</button></div>`);
+  $('ok').onclick=()=>{const v=$('nm').value.trim()||ph;d.remove();if(v.toLowerCase()==='debug')return debugPanel();cb(v)};
+  $('nm').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();setTimeout(()=>$('ok').click(),0)}};
+  wireAva(d);
 }
 function reset(mode){S={mode,prev:null,route:[],items:[],evi:[],clues:[],used:0,caught:-1,reveal:false,A:S.A};setWho();$('log').innerHTML='';drawMap();status()}
+function debugPanel(){
+  reset('a');S.name='테스트A';
+  const rr=()=>{const a=[...PL.keys()].sort(()=>Math.random()-.5).slice(0,TURNS);return{n:'테스트A',r:a,i:a.map(p=>p*3+Math.floor(Math.random()*PL[p].ev.length))}};
+  line('디버그 모드','head');line('주소 끝에 #debug를 붙이거나, 코드 칸에 debug를 입력하면 열려요.','walk');
+  const d=box(`<div class="form"><button class="btn" id="d1">A 산책 바로 끝내기</button><button class="btn" id="d2">B로 시작 (정답 공개)</button><button class="btn" id="d3">결과 화면: 연행 성공</button><button class="btn" id="d4">결과 화면: 도주 성공</button></div>`);
+  $('d1').onclick=()=>{const A=rr();d.remove();S.route=A.r;S.evi=A.i;S.items=A.i.map(x=>ITEMS[x]).filter(Boolean);S.used=A.r.reduce((s,p)=>s+PL[p].c,0);drawMap();status();line('5곳을 자동으로 돌았다: '+A.r.map(p=>PL[p].n).join(' → '),'walk');finishA()};
+  $('d2').onclick=()=>{const A=rr();startB(A);line('정답: '+A.r.map((p,k)=>(k+1)+'. '+PL[p].n).join('  '),'walk')};
+  const mkBr=(Ar,c)=>{const br=[],n=c>=0?c+1:TURNS;for(let k=0;k<n;k++){if(k===c){br.push(Ar[k]);continue}const ok=[...PL.keys()].filter(j=>j!==Ar[k]&&!br.includes(j)&&!(c>=0&&j===Ar[c])).sort(()=>Math.random()-.5);br.push(ok[0])}return br};
+  $('d3').onclick=()=>{const A=rr(),c=Math.floor(Math.random()*TURNS);showR({a:'테스트A',b:'테스트B',c,r:A.r,br:mkBr(A.r,c)})};
+  $('d4').onclick=()=>{const A=rr();showR({a:'테스트A',b:'테스트B',c:-1,r:A.r,br:mkBr(A.r,-1)})};
+}
 function start(){
+  if(location.hash==='#debug')return debugPanel();
   let p=null;try{if(location.hash.length>3)p=parseCode(location.hash)}catch(e){p=null}
   if(p&&p.t==='f'&&p.o&&p.o.r)return startB(p.o);
   if(p&&p.t==='s'&&p.o&&p.o.r)return showR(p.o);
@@ -302,27 +393,82 @@ function start(){
   line('오후 세 시. 집에만 있으려니 몸이 근질근질하다.','say');
   line('딱 네 시간만 나갔다 오자. 얼른!','say');
   nameForm('A','산책 나가기',v=>{S.name=v;line(`${esc(v)}, 슬리퍼를 신고 나왔다.`,'walk');choices()},
-   `<details class="join"><summary>찾으러 가는 쪽이라면</summary><div class="row" style="margin-top:8px"><input id="code" placeholder="받은 코드 붙여넣기"><button class="btn" id="go" style="flex:none">입장</button></div></details>`);
-  $('go').onclick=()=>{try{const p=parseCode($('code').value);if(p&&p.t==='f'&&p.o.r)startB(p.o);else if(p&&p.t==='s'&&p.o.r)showR(p.o);else throw 0}catch(e){$('code').value='';$('code').placeholder='코드를 다시 확인해주세요'}};
+   `<details class="join"><summary>코드를 받았다면</summary><div class="row" style="margin-top:8px"><input id="code" placeholder="찾기 코드나 결과 코드 붙여넣기"><button class="btn" id="go" style="flex:none">입장</button></div></details>`,[['a','내 캐릭터']]);
+  $('go').onclick=()=>{try{if($('code').value.trim().toLowerCase()==='debug')return debugPanel();const p=parseCode($('code').value);if(p&&p.t==='f'&&p.o.r)startB(p.o);else if(p&&p.t==='s'&&p.o.r)showR(p.o);else throw 0}catch(e){$('code').value='';$('code').placeholder='코드를 다시 확인해주세요'}};
+  $('code').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();setTimeout(()=>$('go').click(),0)}};
 }
 function startB(A){
   S.A=A;reset('b');
-  {const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="card" role="dialog" aria-modal="true"><p>이런, 날씨도 추우니 집에 얌전히 있으라고 했는데. 그 사이에 ${esc(josa(A.n,'이','가'))} 홀라당 집을 나가버렸습니다.</p><p>${esc(josa(A.n,'은','는'))} 어디로 갔을까요? 한시라도 빨리 찾아 나서야 합니다.</p><p class="shout">감기 걸린다고!</p><button class="btn main" id="mclose">닫기</button></div>`;document.body.appendChild(m);const c=m.querySelector('#mclose');c.onclick=()=>m.remove();c.focus()}$('sub').textContent=`${A.n}을(를) 같은 시간, 같은 장소에서 붙잡기.`;
+  {const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="card" role="dialog" aria-modal="true">${A.px?`<img class="pxa" alt="" src="${A.px.u}">`:''}<p>이런, 날씨도 추우니 집에 얌전히 있으라고 했는데. 그 사이에 ${esc(josa(A.n,'이','가'))} 홀라당 집을 나가버렸습니다.</p><p>${esc(josa(A.n,'은','는'))} 어디로 갔을까요? 한시라도 빨리 찾아 나서야 합니다.</p><p class="shout">감기 걸린다고!</p><button class="btn main" id="mclose">닫기</button></div>`;document.body.appendChild(m);const c=m.querySelector('#mclose');c.onclick=()=>m.remove();c.focus()}$('sub').textContent=`${A.n}을(를) 같은 시간, 같은 장소에서 붙잡기.`;
   line(`${esc(josa(A.n,'이랑','랑'))} 연락이 안 된다. 나간 지 벌써 한참이다.`,'say');
   line(`책상 위 쪽지: "${pick(['금방 와!','산책 다녀올게.','어디 가 있게 :b'])}"`,'say');status();
-  nameForm('B','찾으러 나가기',v=>{S.name=v;line('같은 순서로, 같은 곳에서 마주쳐야 잡을 수 있다.','walk');choices()});
+  nameForm('B','찾으러 나가기',v=>{S.name=v;line('같은 순서로, 같은 곳에서 마주쳐야 잡을 수 있다.','walk');choices()},'',A.px?[['b','내 캐릭터']]:[['b','내 캐릭터'],['oa',A.n+' 사진 (선택)']]);
 }
 function showR(o){
-  S.A={n:o.a,r:o.r,i:[]};reset('b');S.route=o.br;S.used=TOTAL;S.reveal=true;S.caught=o.c;drawMap();status();
+  S.A={n:o.a,r:o.r,i:[]};reset('b');S.view='r';S.Bpx=o.px||null;S.route=o.br;S.used=catchMins(o);S.reveal=true;S.caught=o.c;drawMap();status();
   $('sub').textContent='결과 도착';
   line(o.c>=0?'연행 성공':'귀가 완료','head');
   line(o.c>=0?`${esc(josa(o.a,'은','는'))} ${o.c+1}번째 행선지 ${PL[o.r[o.c]].n}에서 ${esc(o.b)}에게 붙잡혔다.`:`${esc(josa(o.b,'이','가'))} 녹초가 되어 집에 돌아왔을 때, ${esc(josa(o.a,'은','는'))} 이미 깨끗이 씻고 뽀송해진 상태였다.`,'big');
-  if(o.c<0)line(`${esc(o.a)}: ${pick(['뭐야. 어디 갔다 와! 기다렸잖아.','바보, 늦어.','왜 이렇게 늦었어?'])}`,'say');
+  if(o.c<0){o.q=o.q||pick(AQ);line(`${esc(o.a)}: ${esc(o.q)}`,'say')}
   $('log').appendChild(document.createElement('hr'));
   line(`${esc(o.a)}: `+o.r.map(i=>PL[i].n).join(' → '),'walk');
   line(`${esc(o.b)}: `+o.br.map(i=>PL[i].n).join(' → '),'walk');
+  {const v=box(`<div class="form">${avaRow('a',o.a+' 사진 (내 캐릭터)')}${avaRow('ob',o.b+' 사진 (선택)')}<span class="small">사진을 넣으면 지도와 결과 이미지에 그 모습으로 나와요. 산책할 때 올린 내 캐릭터는 그대로 남아 있어요.</span></div>`);wireAva(v)}
+  imgButton(o);
   const d=box('<div class="form"><button class="btn main" id="again">처음으로</button></div>');
   $('again').onclick=()=>{location.hash='';start()};
+}
+const HEXK={'--sky':'#6bb6ec','--mustard':'#e7b43a','--plum':'#b39ae3','--coral':'#ff8a77','--leaf':'#6fc690','--soft':'#a3a1ab'};
+async function resultImage(o){
+  try{await Promise.all([document.fonts.load('60px Jua'),document.fonts.load('30px "Gowun Dodum"')])}catch(e){}
+  await Promise.all(['a','b'].map(k=>{const v=av(k);return v&&v.img&&v.img.decode?v.img.decode().catch(()=>{}):0}));
+  const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  const caught=o.c>=0,mins=catchMins(o),pr=Math.min(1,mins/TOTAL),K=skyAt(pr),CS=lerpStops(CARDSKY,pr),nf=Math.min(1,Math.max(0,(pr-.5)/.2)),light=lum(mixc(CS.top,CS.bot,.5))>.5;
+  const INK=light?'#22283a':'#eef0ff',SOFT=light?'#4f5a72':'#b3bbda',CO=light?'#e0533b':'#ff8a77',SK=light?'#2a7cc0':'#6bb6ec',WIN=K.win;
+  const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
+  const fit=(t,max,size,fam)=>{do{x.font=`${size}px ${fam}`;size-=2}while(x.measureText(t).width>max&&size>16)};
+  {const gr=x.createLinearGradient(0,0,0,H);gr.addColorStop(0,CS.top);gr.addColorStop(.55,CS.bot);gr.addColorStop(1,CS.bot);x.fillStyle=gr;x.fillRect(0,0,W,H)}
+  let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+  const sa=Math.min(1,Math.max(0,(pr-.6)/.3));if(pr<.6){const sy=70+pr*260,gl=x.createRadialGradient(950,sy,10,950,sy,110);gl.addColorStop(0,'rgba(255,236,170,.75)');gl.addColorStop(1,'rgba(255,236,170,0)');x.fillStyle=gl;x.fillRect(820,sy-110,260,220);x.fillStyle=pr<.4?'#ffd65a':'#ffb35c';x.beginPath();x.arc(950,sy,34,0,7);x.fill()}else{x.fillStyle='#ffe7a3';x.beginPath();x.arc(950,96,32,0,7);x.fill();x.fillStyle=mixc(CS.top,CS.bot,.15);x.beginPath();x.arc(966,84,28,0,7);x.fill()}
+  for(let k=0;k<46;k++){x.fillStyle=`rgba(255,255,255,${((.12+rnd()*.45)*sa).toFixed(2)})`;x.beginPath();x.arc(rnd()*W,rnd()*340,.6+rnd()*1.8,0,7);x.fill()}
+  x.textAlign='center';x.textBaseline='alphabetic';
+  x.fillStyle=SOFT;x.font='34px Jua';x.fillText('어딜 그렇게 싸돌아 다녀!',W/2,108);
+  x.fillStyle=caught?SK:CO;x.font='124px Jua';x.fillText(caught?'연행 성공':'도주 성공',W/2,248);
+  const sub=caught?`${josa(o.a,'은','는')} ${o.c+1}번째 행선지 ${PL[o.r[o.c]].n}에서 붙잡혔다`:`${o.a}: ${o.q||pick(AQ)}`;
+  x.fillStyle=INK;fit(sub,900,38,'"Gowun Dodum"');x.fillText(sub,W/2,318);
+  const mx=80,my=372,mw=920,mh=552,sc=mw/400;
+  x.save();rr(mx,my,mw,mh,36);x.clip();x.fillStyle=K.map;x.fillRect(mx,my,mw,mh);x.translate(mx,my);x.scale(sc,sc);
+  x.fillStyle=K.water;x.fill(new Path2D('M372 0 C352 60 392 120 366 170 C350 205 378 228 372 240 L400 240 L400 0Z'));
+  x.fillStyle=K.park;x.beginPath();x.ellipse(88,206,62,30,0,0,7);x.fill();x.beginPath();x.ellipse(300,186,40,20,0,0,7);x.fill();
+  x.strokeStyle=K.road;x.lineWidth=12;x.lineCap='round';x.beginPath();[[0,84,360,84],[0,166,350,166],[110,0,110,240],[212,0,212,240],[318,0,318,200]].forEach(([a,b,c,d])=>{x.moveTo(a,b);x.lineTo(c,d)});x.stroke();
+  LAMPS.forEach(([a,b])=>{x.fillStyle=rgba(K.win,(.12+.3*nf).toFixed(2));x.beginPath();x.arc(a,b,2+6*nf,0,7);x.fill();x.fillStyle=rgba(K.win,(.25+.75*nf).toFixed(2));x.beginPath();x.arc(a,b,2,0,7);x.fill()});
+  const line2=(r,col,dash)=>{if(!r.length)return;x.save();x.strokeStyle=col;x.lineWidth=3;x.lineJoin='round';x.setLineDash(dash?[2,7]:[]);x.beginPath();x.moveTo(HOME.x,HOME.y);r.forEach(i=>x.lineTo(PL[i].x,PL[i].y));x.stroke();x.restore()};
+  line2(o.r,CO,true);line2(o.br,SK,false);
+  x.fillStyle=K.bg;x.strokeStyle=K.ink;x.lineWidth=1.5;x.beginPath();x.moveTo(HOME.x-14,HOME.y);x.lineTo(HOME.x-14,HOME.y-14);x.lineTo(HOME.x,HOME.y-26);x.lineTo(HOME.x+14,HOME.y-14);x.lineTo(HOME.x+14,HOME.y);x.closePath();x.fill();x.stroke();
+  x.fillStyle=WIN;x.fillRect(HOME.x-4,HOME.y-9,8,9);
+  x.font='15px Jua';x.textAlign='left';x.fillStyle=K.ink;x.fillText('집',HOME.x+20,HOME.y-4);x.textAlign='center';
+  const badge=(cx,cy,n,col)=>{x.fillStyle=col;x.beginPath();x.arc(cx,cy,9,0,7);x.fill();x.fillStyle='#fff';x.font='12px Jua';x.fillText(n,cx,cy+4.5)};
+  PL.forEach((p,i)=>{x.save();x.translate(p.x,p.y);x.fillStyle=HEXK[p.k]||SOFT;rr(-15,-13,30,24,7);x.fill();x.fillStyle=WIN;rr(-7,-6,14,9,2);x.fill();
+    const w=p.n.length*15+14;x.fillStyle=rgba(K.bg,.92);rr(-w/2,16,w,21,10.5);x.fill();x.fillStyle=K.ink;x.font='15px Jua';x.fillText(p.n,0,31.5);
+    const ai=o.r.indexOf(i),bi=o.br.indexOf(i);if(ai>=0)badge(-15,-13,ai+1,CO);if(bi>=0)badge(15,-13,bi+1,SK);x.restore()});
+  const face=(px,py,col,k)=>{const v=av(k),im=v&&v.img;if(im&&im.complete&&im.naturalWidth){x.imageSmoothingEnabled=!v.px;if(v.t){const s2=Math.min(44/im.naturalWidth,46/im.naturalHeight),w=im.naturalWidth*s2,h=im.naturalHeight*s2;x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.ellipse(px,py+11,11,3.5,0,0,7);x.fill();x.drawImage(im,px-w/2,py+12-h,w,h)}else{x.save();x.fillStyle=col;x.beginPath();x.arc(px,py,15,0,7);x.fill();x.beginPath();x.arc(px,py,13,0,7);x.clip();x.drawImage(im,px-13,py-13,26,26);x.restore()}x.imageSmoothingEnabled=true;return}x.fillStyle=col;x.strokeStyle=K.map;x.lineWidth=2.5;x.beginPath();x.arc(px,py,11,0,7);x.fill();x.stroke();x.fillStyle='#26262e';x.beginPath();x.arc(px-3.5,py-1,1.6,0,7);x.arc(px+3.5,py-1,1.6,0,7);x.fill()};
+  const ap=caught?PL[o.r[o.c]]:HOME,bp=o.br.length?PL[o.br[o.br.length-1]]:HOME;
+  face(ap.x-(ap===bp?12:0),ap.y-6,CO,'a');face(bp.x+(ap===bp?12:0),bp.y-6,SK,'b');
+  {const ct=clockOf(mins);x.font='14px Jua';const tw=x.measureText(ct).width+36;x.fillStyle=rgba(K.bg,.92);rr(392-tw,208,tw,26,13);x.fill();x.fillStyle=nf<.5?'#f6c343':'#ffe08a';x.beginPath();x.arc(392-tw+15,221,6,0,7);x.fill();x.textAlign='left';x.fillStyle=K.ink;x.fillText(ct,392-tw+27,226);x.textAlign='center'}
+  x.restore();
+  const row=(y,col,name,r)=>{x.fillStyle=col;x.beginPath();x.arc(104,y-11,11,0,7);x.fill();x.textAlign='left';x.fillStyle=INK;x.font='34px Jua';x.fillText(name,128,y);const nw=Math.max(150,x.measureText(name).width+30);const t=r.map(i=>PL[i].n).join(' → ');x.fillStyle=SOFT;fit(t,1000-128-nw,30,'"Gowun Dodum"');x.fillText(t,128+nw,y)};
+  row(1012,CO,o.a,o.r);row(1078,SK,o.b,o.br);
+  x.strokeStyle=rgba(SOFT,.35);x.lineWidth=2;x.beginPath();x.moveTo(80,1150);x.lineTo(1000,1150);x.stroke();
+  const d=new Date(),ds=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+  x.fillStyle=SOFT;x.font='28px "Gowun Dodum"';x.textAlign='left';x.fillText(ds,80,1212);x.textAlign='right';x.fillText('＠avera9__e',1000,1212);
+  x.textAlign='center';x.fillStyle=caught?SK:CO;x.font='30px Jua';x.fillText(caught?'오늘은 얌전히 집에 있기로 했다':'다음엔 꼭 잡는다',W/2,1290);
+  return cv.toDataURL('image/jpeg',.92);
+}
+function imgButton(o){
+  const d=box('<div class="form"><button class="btn" id="mkimg" style="justify-content:center">결과 이미지 만들기</button></div>');
+  $('mkimg').onclick=async()=>{const b=$('mkimg');b.textContent='만드는 중...';b.disabled=true;let url='';try{url=await resultImage(o)}catch(e){}b.textContent='결과 이미지 만들기';b.disabled=false;if(!url)return;
+    const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="card" role="dialog" aria-modal="true"><img class="shot" alt="결과 이미지"><a class="btn main" id="dl" download="ssadol-result.jpg">이미지 저장</a><p class="small" style="text-align:center">저장이 안 되면 이미지를 길게 누르거나 오른쪽 클릭해서 저장하세요.</p><button class="btn" id="mclose" style="justify-content:center">닫기</button></div>`;
+    document.body.appendChild(m);m.querySelector('.shot').src=url;m.querySelector('#dl').href=url;const c=m.querySelector('#mclose');c.onclick=()=>m.remove();c.focus()};
 }
 let AC;function blip(){if(!VOL.fx)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(620+Math.random()*80,t);o.frequency.exponentialRampToValueAtTime(1400,t+.07);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,.28*VOL.fx),t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.13);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.14)}catch(e){}}
 const BG={on:true,timer:null,step:0,next:0,out:null};
