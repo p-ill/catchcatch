@@ -209,7 +209,7 @@ function sprite(k,col,id){
   return `<clipPath id="cp${id}"><circle r="13"/></clipPath><circle r="15" fill="${col}"/><image href="${v.u}" x="-13" y="-13" width="26" height="26" preserveAspectRatio="xMidYMid slice" clip-path="url(#cp${id})"${pz}/>`;
 }
 function avaRow(k,label){return `<div class="ava" data-k="${k}" data-l="${esc(label)}"><span class="thumb"></span><span class="lbl">${esc(label)}</span><label class="btn mini"><span>사진 올리기</span><input type="file" accept="image/*" hidden></label><button type="button" class="btn mini del">지우기</button></div>`}
-function av(k){if(k==='a')return S.mode==='a'||S.view==='r'?AVA.a:((S.A&&S.A.px)||AVA.oa);return S.view==='r'?(S.Bpx||AVA.ob):AVA.b}
+function av(k){const ax=(S.A&&S.A.px)||AVA.oa;if(S.view==='r')return S.rv==='b'?(k==='a'?ax:AVA.b):(k==='a'?AVA.a:(S.Bpx||AVA.ob));return k==='a'?(S.mode==='a'?AVA.a:ax):AVA.b}
 async function pxEncode(v){
   if(!v||!v.img)return null;try{await v.img.decode()}catch(e){}
   const im=v.img,N=24,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');g.imageSmoothingQuality='high';
@@ -340,9 +340,9 @@ const encRes=(o,px)=>{const br=o.br.slice(0,5),pad=[...br,0,0,0,0,0].slice(0,5),
 const decRes2=s=>{const b=mask(fromB62(s)),f=unpackN(b.slice(0,5),Array(12).fill(3)),L=b[5],M=b[6+L];return{c:f[0]-1,r:f.slice(1,6),br:f.slice(7,7+f[6]),a:s8(b.slice(6,6+L))||'A',b:s8(b.slice(7+L,7+L+M))||'B',px:pxDecode(b.slice(7+L+M))}};
 const decRes=s=>{const b=mask(fromB62(s)),f=unpackN(b.slice(0,5),Array(12).fill(3)),L=b[5];return{c:f[0]-1,r:f.slice(1,6),br:f.slice(7,7+f[6]),a:s8(b.slice(6,6+L))||'A',b:s8(b.slice(6+L))||'B'}};
 const parseCode=h=>{h=String(h).replace(/^.*#/,'').replace(/\s+/g,'');if(/^g-[0-9A-Za-z]+$/.test(h))return{t:'f',o:decFind2(h.slice(2))};if(/^t-[0-9A-Za-z]+$/.test(h))return{t:'s',o:decRes2(h.slice(2))};if(/^f-[0-9A-Za-z]+$/.test(h))return{t:'f',o:decFind(h.slice(2))};if(/^s-[0-9A-Za-z]+$/.test(h))return{t:'s',o:decRes(h.slice(2))};if(/^b-[0-9a-f]+$/.test(h))return{t:'f',o:dec(h.slice(2))};if(/^r-[0-9a-f]+$/.test(h))return{t:'s',o:dec(h.slice(2))};if(/^[0-9A-Za-z]+$/.test(h))return{t:'f',o:decFind(h)};return null};
-function shareBox(label,make,next,pk){
+function shareBox(label,make,next,pk,pre=''){
   const has=false;
-  const d=box(`<div class="form"><span class="small">${label}</span><div class="row"><input id="sl" readonly><button class="btn" id="cp" style="flex:none">코드 복사</button></div>${has?'<label class="small chk"><input type="checkbox" id="wpx" checked> 내 캐릭터 사진도 코드에 담기 (도트로 작게 바뀌고, 코드가 약 450자로 길어져요)</label>':''}<button class="btn main" id="again">${next}</button></div>`);
+  const d=box(`<div class="form"><span class="small">${label}</span><div class="row"><input id="sl" readonly><button class="btn" id="cp" style="flex:none">코드 복사</button></div>${has?'<label class="small chk"><input type="checkbox" id="wpx" checked> 내 캐릭터 사진도 코드에 담기 (도트로 작게 바뀌고, 코드가 약 450자로 길어져요)</label>':''}${pre}<button class="btn ${pre?'':'main'}" id="again" style="justify-content:center">${next}</button></div>`);
   let code='';const gen=async()=>{$('sl').value='코드 만드는 중...';try{code=await make(has&&$('wpx').checked)}catch(e){code=await make(false)}$('sl').value=code;$('cp').textContent='코드 복사'};gen();
   if(has)$('wpx').onchange=gen;
   $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(code);$('cp').textContent='복사됨'}catch(e){$('sl').focus();$('sl').select();$('cp').textContent='직접 복사'}};
@@ -363,7 +363,9 @@ async function finishB(){
   else{line('귀가','head');line('다리가 후들거린다. 결국 빈손으로 집에 돌아왔다.','say');await sleep(500);line(`${esc(josa(A.n,'은','는'))} 이미 깨끗이 씻고 뽀송해진 상태였다.`,'big');S.q=pick(AQ);line(`${esc(A.n)}: ${esc(S.q)}`,'say')}
   S.reveal=true;drawMap();await sleep(300);line(`${esc(A.n)}의 진짜 동선: `+A.r.map(i=>PL[i].n).join(' → '),'walk');
   const o={a:A.n,b:S.name,c:S.caught,r:A.r,br,q:S.q};
-  shareBox(`이 결과 코드를 ${esc(A.n)}에게 보내면, 같은 페이지 첫 화면에서 결과를 볼 수 있어요.`,async()=>encRes(o),'내가 산책하러 가기','b');imgButton(o);
+  o.code=encRes(o);
+  shareBox(`이 결과 코드를 ${esc(A.n)}에게 보내면, 같은 페이지 첫 화면에서 결과를 볼 수 있어요.`,async()=>o.code,'내가 산책하러 가기','b','<button class="btn main" id="toR">결과 화면 보기 (이미지 저장)</button>');
+  $('toR').onclick=()=>showR(o,'b');
 }
 function nameForm(ph,btn,cb,extra='',avas=[]){
   const d=box(`<div class="form"><input id="nm" maxlength="10" placeholder="${ph}의 이름" autocomplete="off">${avas.map(([k,l])=>avaRow(k,l)).join('')}${avas.length?'<span class="small">투명 배경 PNG는 배경 없이 그대로, 일반 사진은 동그랗게 잘려서 지도 위를 걸어 다녀요.</span>':''}${extra}<button class="btn main" id="ok">${btn}</button></div>`);
@@ -404,8 +406,8 @@ function startB(A){
   line(`책상 위 쪽지: "${pick(['금방 와!','산책 다녀올게.','어디 가 있게 :b'])}"`,'say');status();
   nameForm('B','찾으러 나가기',v=>{S.name=v;line('같은 순서로, 같은 곳에서 마주쳐야 잡을 수 있다.','walk');choices()},'',A.px?[['b','내 캐릭터']]:[['b','내 캐릭터'],['oa',A.n+' 사진 (선택)']]);
 }
-function showR(o){
-  S.A={n:o.a,r:o.r,i:[]};reset('b');S.view='r';S.Bpx=o.px||null;S.route=o.br;S.used=catchMins(o);S.reveal=true;S.caught=o.c;drawMap();status();
+function showR(o,rv='a'){
+  const kp=rv==='b'&&S.A?S.A.px:null;S.A={n:o.a,r:o.r,i:[],px:kp};reset('b');S.view='r';S.rv=rv;S.Bpx=o.px||null;S.route=o.br;S.used=catchMins(o);S.reveal=true;S.caught=o.c;drawMap();status();
   $('sub').textContent='결과 도착';
   line(o.c>=0?'연행 성공':'귀가 완료','head');
   line(o.c>=0?`${esc(josa(o.a,'은','는'))} ${o.c+1}번째 행선지 ${PL[o.r[o.c]].n}에서 ${esc(o.b)}에게 붙잡혔다.`:`${esc(josa(o.b,'이','가'))} 녹초가 되어 집에 돌아왔을 때, ${esc(josa(o.a,'은','는'))} 이미 깨끗이 씻고 뽀송해진 상태였다.`,'big');
@@ -413,10 +415,11 @@ function showR(o){
   $('log').appendChild(document.createElement('hr'));
   line(`${esc(o.a)}: `+o.r.map(i=>PL[i].n).join(' → '),'walk');
   line(`${esc(o.b)}: `+o.br.map(i=>PL[i].n).join(' → '),'walk');
-  {const v=box(`<div class="form">${avaRow('a',o.a+' 사진 (내 캐릭터)')}${avaRow('ob',o.b+' 사진 (선택)')}<span class="small">사진을 넣으면 지도와 결과 이미지에 그 모습으로 나와요. 산책할 때 올린 내 캐릭터는 그대로 남아 있어요.</span></div>`);wireAva(v)}
+  {const sl=rv==='b'?[['oa',o.a+' 사진'],['b',o.b+' 사진 (내 캐릭터)']]:[['a',o.a+' 사진 (내 캐릭터)'],['ob',o.b+' 사진']];const v=box(`<div class="form"><span class="small">결과 이미지에 넣을 캐릭터</span>${sl.map(([k,l])=>avaRow(k,l)).join('')}<span class="small">사진을 넣으면 지도와 결과 이미지에 그 모습으로 나와요. 비워두면 기본 캐릭터로 나와요.</span></div>`);wireAva(v)}
+  if(o.code){const c=box(`<div class="form"><span class="small">${esc(o.a)}에게 보낼 결과 코드</span><div class="row"><input id="rc" readonly><button class="btn" id="rcp" style="flex:none">코드 복사</button></div></div>`);$('rc').value=o.code;$('rcp').onclick=async()=>{try{await navigator.clipboard.writeText(o.code);$('rcp').textContent='복사됨'}catch(e){$('rc').focus();$('rc').select();$('rcp').textContent='직접 복사'}}}
   imgButton(o);
   const d=box('<div class="form"><button class="btn main" id="again">처음으로</button></div>');
-  $('again').onclick=()=>{location.hash='';start()};
+  $('again').onclick=()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}start()};
 }
 const HEXK={'--sky':'#6bb6ec','--mustard':'#e7b43a','--plum':'#b39ae3','--coral':'#ff8a77','--leaf':'#6fc690','--soft':'#a3a1ab'};
 async function resultImage(o){
